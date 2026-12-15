@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.1](https://github.com/ubc/hermes-operator/compare/v0.2.0...v0.2.1) (2026-12-15)
+
+
+### Features
+
+* **networkpolicy:** add egressPolicy to make the TCP/443 baseline restrictable ([#179](https://github.com/ubc/hermes-operator/issues/179)) ([4ed75da](https://github.com/ubc/hermes-operator/commit/4ed75da9f685a1fca189e465e7ce3239aadb4db7))
+
+
+### Bug Fixes
+
+* **agent-image:** exempt certifi from upstream's 3-day uv cutoff ([dac9435](https://github.com/ubc/hermes-operator/commit/dac94357f0dd0ec5e03c7cab3efe5a9eca6e7b5e))
+* **agent-image:** find uv under /opt/hermes/tools on v0.22+ bases ([140d0a0](https://github.com/ubc/hermes-operator/commit/140d0a0aa2c885c29cb78cbff3396f45350b8122))
+* **agent-image:** find uv under /opt/hermes/tools on v0.22+ bases ([6215230](https://github.com/ubc/hermes-operator/commit/621523017d062663b3c113a96d026cfc8df16e29))
+* **agent-image:** upgrade CA trust stores in the published image (CVE-2026-111943) ([b9beb4c](https://github.com/ubc/hermes-operator/commit/b9beb4cad366c880d1349813329d0227adb0a887))
+* **agent-image:** upgrade CA trust stores in the published image (CVE-2026-111943) ([99e8213](https://github.com/ubc/hermes-operator/commit/99e8213fbf9bfaff81703a15413aa5ec899c887e))
+* **backup:** make backup jobs run in the default restic image ([#182](https://github.com/ubc/hermes-operator/issues/182)) ([d29171c](https://github.com/ubc/hermes-operator/commit/d29171c89a4b18a4a6252ad5603faa0a97287919))
+* **ci:** resolve envtest assets before running tests ([#194](https://github.com/ubc/hermes-operator/issues/194)) ([e9a1c7e](https://github.com/ubc/hermes-operator/commit/e9a1c7e32a247379baa161e1b263d30fbcfa0f5c))
+* **ci:** validate Helm RBAC permission comparisons ([#198](https://github.com/ubc/hermes-operator/issues/198)) ([b226b80](https://github.com/ubc/hermes-operator/commit/b226b806b7bc8226ee01bc317b18295b6308ca44))
+* **ci:** verify legacy release artifacts and preserve signing failures ([#201](https://github.com/ubc/hermes-operator/issues/201)) ([aed77f4](https://github.com/ubc/hermes-operator/commit/aed77f455489821a177394ecb6400ed19d1b82be))
+* **deps:** align built artifacts with Go 1.27.4 ([#204](https://github.com/ubc/hermes-operator/issues/204)) ([a1ed60a](https://github.com/ubc/hermes-operator/commit/a1ed60a341ecc89d87406106d3cda1dee17ccc53))
+* **deps:** Go 1.27.5 / 1.26.12 and golang.org/x/net v0.64.0 for new advisories ([47c2963](https://github.com/ubc/hermes-operator/commit/47c2963bb999891d3288fbd8d9fea75c576412e7))
+* **deps:** resolve Go advisory findings and check shipped targets ([#200](https://github.com/ubc/hermes-operator/issues/200)) ([10acdb7](https://github.com/ubc/hermes-operator/commit/10acdb7c5d839cfc5e344f3d630bba118f8db12f))
+
 ## [0.2.0](https://github.com/ubc/hermes-operator/compare/v0.1.20...v0.2.0) (2026-09-06)
 
 
