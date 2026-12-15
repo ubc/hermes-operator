@@ -7,6 +7,16 @@ version you are skipping over, not just the one you are moving to.
 Entries are newest first. Versions not listed here need no action beyond the
 normal `helm upgrade` or OLM subscription bump.
 
+## Unreleased
+
+### Upstream's namespace move does not apply to this fork
+
+Upstream (stubbi/hermes-operator) moved its images and chart from `ghcr.io/paperclipinc` to
+`ghcr.io/stubbi` after 0.2.0. This fork has published the operator image, the agent image and
+the Helm chart under `ghcr.io/ubc` since before 0.2.0, and the CRD default for
+`spec.image.repository` stays `ghcr.io/ubc/hermes-agent`. Nothing changes for instances of
+this fork.
+
 ## 0.2.0
 
 ### The agent container now has default resource requests and limits

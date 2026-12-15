@@ -61,8 +61,10 @@ vet: ## Run go vet against code.
 
 .PHONY: test
 test: manifests generate fmt vet envtest ## Run tests.
-	$(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN)
-	KUBEBUILDER_ASSETS="$(shell $(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+	@set -eu; \
+	assets="$$($(ENVTEST) use $(ENVTEST_K8S_VERSION) --bin-dir $(LOCALBIN) -p path)"; \
+	if [ -z "$$assets" ]; then echo "setup-envtest returned an empty assets path" >&2; exit 1; fi; \
+	KUBEBUILDER_ASSETS="$$assets" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
 
 # Utilize Kind or modify the e2e tests to load the image locally, enabling compatibility with other vendors.
 .PHONY: test-e2e  # Run the e2e tests against a Kind k8s instance that is spun up.
@@ -153,7 +155,12 @@ docker-buildx: ## Build and push docker image for the manager for cross-platform
 
 # -------- hermes-agent image (Plan 3) --------
 
-AGENT_IMAGE         ?= ghcr.io/ubc/hermes-agent
+# GHCR namespace of the published operator, agent, bundle and chart artifacts.
+# The release workflows pass vars.IMAGE_NAMESPACE (default ubc in this fork;
+# upstream: stubbi). All of this fork's releases are under ghcr.io/ubc.
+IMAGE_NAMESPACE     ?= ubc
+
+AGENT_IMAGE         ?= ghcr.io/$(IMAGE_NAMESPACE)/hermes-agent
 HERMES_VERSION      ?= v2026.5.29.2
 AGENT_IMAGE_PLATFORMS ?= linux/amd64,linux/arm64
 
@@ -190,7 +197,7 @@ build-installer: manifests generate kustomize ## Generate a consolidated YAML wi
 .PHONY: installer
 installer: manifests generate kustomize ## Emit dist/install.yaml for plain kubectl apply.
 	mkdir -p dist
-	cd config/manager && $(KUSTOMIZE) edit set image controller=ghcr.io/ubc/hermes-operator:$${VERSION:-latest}
+	cd config/manager && $(KUSTOMIZE) edit set image controller=ghcr.io/$(IMAGE_NAMESPACE)/hermes-operator:$${VERSION:-latest}
 	$(KUSTOMIZE) build config/default > dist/install.yaml
 	@echo "Wrote dist/install.yaml ($$(wc -l < dist/install.yaml) lines)"
 
@@ -379,8 +386,8 @@ sync-bundle-rbac-check: ## Verify the bundle CSV RBAC is in sync (CI use).
 
 ##@ Bundle
 
-BUNDLE_IMG ?= ghcr.io/ubc/hermes-operator-bundle:$(shell git describe --tags --always)
-CATALOG_IMG ?= ghcr.io/ubc/hermes-operator-catalog:$(shell git describe --tags --always)
+BUNDLE_IMG ?= ghcr.io/$(IMAGE_NAMESPACE)/hermes-operator-bundle:$(shell git describe --tags --always)
+CATALOG_IMG ?= ghcr.io/$(IMAGE_NAMESPACE)/hermes-operator-catalog:$(shell git describe --tags --always)
 
 OPERATOR_SDK ?= $(LOCALBIN)/operator-sdk
 OPERATOR_SDK_VERSION ?= v1.38.0
@@ -436,16 +443,28 @@ catalog-push: ## Push the catalog image.
 scorecard: operator-sdk ## Run operator-sdk scorecard tests (requires a kind cluster).
 	$(OPERATOR_SDK) scorecard bundle --wait-time 120s
 
+# This fork's releases are signed by ubc/hermes-operator workflows.
+SIGNING_IDENTITY_REGEXP ?= ^https://github.com/ubc/hermes-operator/.github/workflows/.*
+
+# v0.2.0 is the last published legacy release. Resolve its default namespace
+# before verification; later releases and explicit custom namespaces use the
+# configured destination. Never retry a failed verification in another namespace.
 .PHONY: verify-signing
 verify-signing: ## Verify the latest published release is Cosign-signed and SBOM-attested.
-	@VERSION=$$(gh release view --repo ubc/hermes-operator --json tagName --jq .tagName); \
-	IMAGE="ghcr.io/ubc/hermes-operator:$${VERSION}"; \
+	@VERSION=$$(gh release view --repo ubc/hermes-operator --json tagName --jq .tagName) || { echo "::error::failed to resolve the latest release tag"; exit 1; }; \
+	[ -n "$${VERSION}" ] || { echo "::error::latest release tag is empty"; exit 1; }; \
+	RELEASE_NAMESPACE="$(IMAGE_NAMESPACE)"; \
+	IMAGE="ghcr.io/$${RELEASE_NAMESPACE}/hermes-operator:$${VERSION}"; \
 	echo "Verifying $${IMAGE}..."; \
 	cosign verify "$${IMAGE}" \
-	  --certificate-identity-regexp 'https://github.com/ubc/hermes-operator/.github/workflows/.*' \
+	  --certificate-identity-regexp '$(SIGNING_IDENTITY_REGEXP)' \
 	  --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null || { echo "::error::signature verification failed for $${IMAGE}"; exit 1; }; \
 	echo "Verifying SBOM attestation..."; \
 	cosign verify-attestation "$${IMAGE}" --type spdxjson \
-	  --certificate-identity-regexp 'https://github.com/ubc/hermes-operator/.github/workflows/.*' \
+	  --certificate-identity-regexp '$(SIGNING_IDENTITY_REGEXP)' \
 	  --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null || { echo "::error::SBOM attestation verification failed for $${IMAGE}"; exit 1; }; \
 	echo "OK: $${IMAGE} is signed and SBOM-attested."
+
+.PHONY: test-verify-signing
+test-verify-signing: ## Test release lookup and workflow failure handling (requires PyYAML).
+	python3 hack/test-verify-signing.py
