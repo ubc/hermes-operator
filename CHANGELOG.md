@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.2](https://github.com/ubc/hermes-operator/compare/v0.2.1...v0.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* add operator liveness/readiness probes and gate readiness on the webhook server ([#23](https://github.com/ubc/hermes-operator/issues/23)) ([5ddc809](https://github.com/ubc/hermes-operator/commit/5ddc8093e8bc222e6f64c4877ecfa1df59f28aab))
+
 ## [0.2.1](https://github.com/ubc/hermes-operator/compare/v0.2.0...v0.2.1) (2026-12-15)
 
 
