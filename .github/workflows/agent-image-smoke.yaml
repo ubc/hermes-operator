@@ -43,7 +43,17 @@ jobs:
         run: |
           set -eux
           entrypoint=$(docker image inspect hermes-agent:smoke --format '{{json .Config.Entrypoint}}')
-          echo "${entrypoint}" | grep -q '/init'
+          case "${entrypoint}" in
+            *'"/init"'*) ;;
+            *'"/opt/hermes/docker/entrypoint-dispatch.sh"'*)
+              # hermes-agent v1.0+ enters through a dispatcher that execs s6-overlay's
+              # /init when it is PID 1, as it is in the operator's pod. Require that
+              # /init is still shipped and that the dispatcher still hands off to it.
+              docker run --rm --entrypoint /bin/sh hermes-agent:smoke -c \
+                'test -x /init && grep -q "exec /init " /opt/hermes/docker/entrypoint-dispatch.sh'
+              ;;
+            *) echo "::error::unexpected image entrypoint ${entrypoint}"; exit 1 ;;
+          esac
           docker image inspect hermes-agent:smoke --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -qx 'HERMES_HOME=/opt/data'
 
       - name: "Smoke: operator version label present"
